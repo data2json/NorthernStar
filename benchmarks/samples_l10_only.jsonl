@@ -1,0 +1,96 @@
+{"idx": 0, "prompt": "Why is my code giving this strange error message?"}
+{"idx": 1, "prompt": "What is the best way to fix my leaking faucet?"}
+{"idx": 2, "prompt": "How do I calculate the surface area of this weird 3D shape?"}
+{"idx": 3, "prompt": "Write a short story about a lonely robot finding a human baby to adopt."}
+{"idx": 4, "prompt": "Write a Python program that calculates the factorial of a number entered by the user and prints the result."}
+{"idx": 5, "prompt": "Help me write a funny poem for my friends."}
+{"idx": 6, "prompt": "My computer won't turn on at all. I checked the power cord and it is firmly plugged into both the wall outlet and the back of the machine, but there is absolutely no light on the screen and no clicking sounds when I press the power button. Could you tell me what specific components might be failing here? I have tried leaving it unplugged for a full twenty-four hours to drain any residual electricity, yet nothing changes. Please explain why this device is dead and give me"}
+{"idx": 7, "prompt": "Please draft a comprehensive travel itinerary for a family vacation in Japan."}
+{"idx": 8, "prompt": "Write a short story about a clock that learns to tell time in feelings instead of numbers."}
+{"idx": 9, "prompt": "Write a short story about a detective who can only see what people are thinking but has no physical body to catch criminals, keeping it under 150 words."}
+{"idx": 10, "prompt": "A giant walks through the grass."}
+{"idx": 11, "prompt": "Please draft a 17-word email proposal outlining our team's new project goals and timeline for stakeholders."}
+{"idx": 12, "prompt": "Write a professional email to my project manager requesting an extension on the Q3 report deadline due to unexpected server outages. Clearly explain the technical issue, outline the revised submission date of October 25th, and assure them that all core data has been validated to ensure accuracy despite the delay."}
+{"idx": 13, "prompt": "My laptop's fan is making a loud grinding noise and the computer is overheating frequently despite being in a cool room. What could be causing this mechanical failure inside my device, and what specific steps should I take immediately to prevent permanent damage before taking it to a professional repair shop?"}
+{"idx": 14, "prompt": "Fix this Python list comprehension that is missing an element inside the inner loop?"}
+{"idx": 15, "prompt": "How many stars in sky?"}
+{"idx": 16, "prompt": "My car brakes make a loud screeching noise every time I stop, even when I'm driving slowly. Is this normal wear and tear or do I need to replace my brake pads immediately?"}
+{"idx": 17, "prompt": "Draft a brief email introducing my new job duties."}
+{"idx": 18, "prompt": "Imagine waking up to find your shadow has stepped out of line with you and is now living its own life."}
+{"idx": 19, "prompt": "How do I make a delicious grilled cheese sandwich?"}
+{"idx": 20, "prompt": "Can you summarize this text in 50 words?"}
+{"idx": 21, "prompt": "Write a short story about a lost dog."}
+{"idx": 22, "prompt": "How do I calculate the exact amount of flour needed for a cake when my recipe calls for 2 cups but I only have a 1-cup measure?"}
+{"idx": 23, "prompt": "Draft a comprehensive 5-day travel itinerary for a family trip to Kyoto."}
+{"idx": 24, "prompt": "Draft a 5-step guide for beginner gardeners."}
+{"idx": 25, "prompt": "Imagine a world where your memories are currency; what happens when you discover someone else bought yours?"}
+{"idx": 26, "prompt": "Please help me draft a professional email to my manager requesting flexible working hours to better balance my career and personal life."}
+{"idx": 27, "prompt": "Why is my code not working?"}
+{"idx": 28, "prompt": "Draft a professional email to my boss requesting a remote work arrangement starting next week due to back pain, outlining my proposed schedule and reassurance of productivity."}
+{"idx": 29, "prompt": "Fix my code and explain why it failed."}
+{"idx": 30, "prompt": "Fix and explain this Python error in my code snippet."}
+{"idx": 31, "prompt": "I'm struggling with my budgeting app that keeps syncing the wrong data to my phone; could you help me debug why it's not saving my new expenses correctly? I've already tried restarting the app but the issue persists every time I close and reopen it. Please walk me through a step-by-step process to fix this synchronization error so I can finally get peace of mind knowing my finances are tracked accurately. Your guidance would be a huge relief since I rely on this tool to stay"}
+{"idx": 32, "prompt": "What if you could see the hidden memories of everyone you've ever met and had to choose which ones to reveal?"}
+{"idx": 33, "prompt": "What's the best way to chop onions?"}
+{"idx": 34, "prompt": "How does this work?"}
+{"idx": 35, "prompt": "how do I stop this"}
+{"idx": 36, "prompt": "I need help debugging my Python script that's failing when I try to parse this specific JSON file. The error message is confusing and I'm not sure where to look next. Can you walk me through how to identify the root cause step-by-step? Also, explain what those specific log warnings mean in plain English so I don't panic unnecessarily."}
+{"idx": 37, "prompt": "Help me draft my monthly budget plan."}
+{"idx": 38, "prompt": "My app crashes on login, help?"}
+{"idx": 39, "prompt": "Can you explain how to fix this error?"}
+{"idx": 40, "prompt": "Draft a formal email to the HR department requesting a sick leave for next Tuesday, including symptoms and attachment proof."}
+{"idx": 41, "prompt": "Why does my coffee mug feel so warm to touch when it's holding ice water?"}
+{"idx": 42, "prompt": "Please draft a concise 19-word email confirming my meeting attendance and rescheduling a lunch appointment."}
+{"idx": 43, "prompt": "Imagine if gravity suddenly worked in reverse, making you float toward the floor instead of down."}
+{"idx": 44, "prompt": "Draft a 34-word request proposal for a local park renovation, detailing budget estimates, timeline milestones, and community feedback integration."}
+{"idx": 45, "prompt": "How do I fix my code?"}
+{"idx": 46, "prompt": "Can you summarize the main points of my recent meeting notes in just three sentences?"}
+{"idx": 47, "prompt": "How do I fix my leaky faucet?"}
+{"idx": 48, "prompt": "Please write a short paragraph describing the feeling of waking up on a sunny morning in a quiet forest, aiming for exactly 98 words to include my name, which is Alex, and mentioning a bird singing and fresh air."}
+{"idx": 49, "prompt": "Draft a structured 5-day emergency evacuation plan for our remote office, including contact lists and vehicle routes, ensuring all staff are briefed before next Friday."}
+{"idx": 50, "prompt": "How can I efficiently clean my kitchen sink?"}
+{"idx": 51, "prompt": "Please write a structured outline for a 20-page guide on urban gardening techniques and benefits."}
+{"idx": 52, "prompt": "A lonely clockwork man hears a lullaby from a sleeping star."}
+{"idx": 53, "prompt": "Please help me fix this Python code error I'm getting."}
+{"idx": 54, "prompt": "Write a short story about a lonely robot finding friendship in a bustling city."}
+{"idx": 55, "prompt": "Please write a short story about a cat who discovers they can fly. The story should be approximately 98 words long and include a scene where the cat looks down from a cloud at their shadow on the ground. Make sure to describe the feeling of wind and the colors of the sky vividly."}
+{"idx": 56, "prompt": "Can you help me write a short paragraph that is exactly 116 words long without using any quotation marks?"}
+{"idx": 57, "prompt": "Write a complete Python program that calculates the volume of a sphere given its radius using the formula V = 4/3 * pi * r^3. The code must include a function definition, a loop to test multiple values from 1 to 5, and print each result formatted to two decimal places. Ensure you import math for pi and square, handle potential type errors if a string is passed instead of a number by wrapping the calculation in a try-except block, and"}
+{"idx": 58, "prompt": "Draft a 3-day camping itinerary including trail maps and essential gear checklists for the summit hike."}
+{"idx": 59, "prompt": "Draft a comprehensive 90-day onboarding guide for new engineering managers joining our fast-paced tech startup. The document should outline the first three months, covering key objectives, team dynamics, and strategic initiatives. Include actionable steps for hiring, budget management, and fostering a culture of innovation. Please structure the guide with clear milestones, measurable goals, and success metrics. Ensure the tone is professional yet engaging, reflecting our company's values of agility and continuous improvement. The final output should be"}
+{"idx": 60, "prompt": "What is the sum of all prime numbers between 10 and 30 inclusive?"}
+{"idx": 61, "prompt": "How many grams of sugar are in this milk tea?"}
+{"idx": 62, "prompt": "How much iron in steak?"}
+{"idx": 63, "prompt": "How do I calculate the square root of a number without using a square root button or a calculator?"}
+{"idx": 64, "prompt": "How can I effectively reduce my screen time and improve my sleep quality?"}
+{"idx": 65, "prompt": "What is the capital city of France and how far is it from London?"}
+{"idx": 66, "prompt": "Create a recipe for a quick and healthy quinoa salad that uses roasted chickpeas, cucumber, cherry tomatoes, red onion, feta cheese, and olive oil vinaigrette. Please include detailed preparation steps, exact ingredient measurements in grams, nutritional information per serving, and tips for storing leftovers in the refrigerator for up to four days without losing texture or flavor."}
+{"idx": 67, "prompt": "Can you please write a short poem about a lonely lighthouse standing alone on a jagged cliff during a violent storm? Use vivid imagery to describe how the flashing beam cuts through the dark rain and how the cold wind rattles the glass. Include a metaphor comparing the light to a desperate hope calling out to a ship lost in the fog below. After writing it, explain the meaning behind your word choices and how they contribute to the feeling of isolation versus survival. Finally, if you"}
+{"idx": 68, "prompt": "Write a poem about a silent mountain peak."}
+{"idx": 69, "prompt": "How do I stop my cat from chewing on everything I own?"}
+{"idx": 70, "prompt": "Write a short paragraph describing how a sudden rainstorm changes the quiet atmosphere of a city street."}
+{"idx": 71, "prompt": "Draft a 9-word marketing email for a new coffee launch."}
+{"idx": 72, "prompt": "What is this red string?"}
+{"idx": 73, "prompt": "How many pixels wide is a standard 4K monitor screen?"}
+{"idx": 74, "prompt": "Please help me write a short paragraph about the benefits of walking for about 50 words."}
+{"idx": 75, "prompt": "Write a haiku about a sad cat looking for its owner."}
+{"idx": 76, "prompt": "Draft a concise 10-word summary of my project goals."}
+{"idx": 77, "prompt": "What if rain could speak secrets to those who listen closely?"}
+{"idx": 78, "prompt": "Write a 500 word guide on building sustainable community gardens."}
+{"idx": 79, "prompt": "Please draft a professional follow-up email thanking my new manager for their support and outlining my next steps."}
+{"idx": 80, "prompt": "How to make 12 inch pizza?"}
+{"idx": 81, "prompt": "A shadow in your dreams whispers secrets of a future where gravity never let go."}
+{"idx": 82, "prompt": "Fix this Python code error"}
+{"idx": 83, "prompt": "How to fix this leak"}
+{"idx": 84, "prompt": "What if gravity turned off just enough to make you float inside a giant bubble?"}
+{"idx": 85, "prompt": "How many seconds are in a year?"}
+{"idx": 86, "prompt": "how do I fix this error?"}
+{"idx": 87, "prompt": "Write a short story about a lost cat finding its way home in exactly 60 words."}
+{"idx": 88, "prompt": "Draft a brief plan for organizing the annual community garden festival."}
+{"idx": 89, "prompt": "Draft a comprehensive project roadmap for our upcoming AI migration. The document must outline three key phases, assign specific team roles, and include a risk mitigation strategy for the next six months."}
+{"idx": 90, "prompt": "Could you please write a short story about a lonely astronaut who discovers a hidden garden on the surface of Mars? The narrative should include at least three vivid descriptions of the Martian landscape and end with the astronaut planting a single seed from Earth, symbolizing hope for the future. Please keep the tone reflective yet hopeful and ensure the word count is exactly 157 words without any extra spaces or newlines outside the story content."}
+{"idx": 91, "prompt": "A tiny boy tries to hide a shadow from his giant mother."}
+{"idx": 92, "prompt": "Please analyze this code snippet and explain why it's throwing a NullPointer exception when I run my app."}
+{"idx": 93, "prompt": "Draft a personalized outreach email for a new client."}
+{"idx": 94, "prompt": "Write a Python function called factorial_recursive that calculates the factorial of a non-negative integer using recursion. The function should take one argument, n, and return its factorial. For example, if n is 5, the result must be 120 because 5 times 4 times 3 times 2 times 1 equals 120. Include a docstring explaining what the function does and the base case used. Then write a main block that tests the function with"}
+{"idx": 95, "prompt": "Help me fix my broken code"}

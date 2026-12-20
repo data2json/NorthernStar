@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "northernstar"
+version = "0.1.0"
+description = "Manifold-bounded zero-corpus synthetic dataset generator combining Layer-10 residual steering with DPP topical repulsion."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "torch>=2.1",
+    "transformers>=4.48",
+    "safetensors>=0.4",
+    "accelerate>=0.28",
+    "huggingface_hub>=0.22",
+]
+
+[project.scripts]
+northernstar = "northernstar.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
