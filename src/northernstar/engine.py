@@ -22,6 +22,8 @@ from .manifold import (
     RAW_DIM_MAP,
     ROLEPLAY_PATTERNS,
     length_basis,
+    load_bundled_16d_profile,
+    project_full2560_16d_coords,
 )
 
 
@@ -180,6 +182,7 @@ class NorthernStarEngine:
         prompts: Sequence[str],
         mean_h10: np.ndarray,
         profile: dict[str, Any] | None = None,
+        seq_lens: Sequence[int] | np.ndarray | None = None,
     ) -> np.ndarray:
         """Project `mean_h10` into `[N, K + 3]` coordinates (`z1..zK, ch0, ch261, log_in_words`)."""
         acts = np.asarray(mean_h10, dtype=np.float64)
@@ -187,6 +190,11 @@ class NorthernStarEngine:
         w_in = np.array([max(1, len(p.split())) for p in prompts], dtype=np.float64)
         log_in = np.log1p(w_in)
         L = length_basis(w_in)
+
+        if profile is not None and str(profile.get("mode", "calibrated")) == "full2560_16d":
+            if seq_lens is None:
+                seq_lens = [max(1, len(self.tokenizer.encode(p, add_special_tokens=False))) for p in prompts]
+            return project_full2560_16d_coords(prompts, acts, seq_lens, profile)
 
         if profile is not None and str(profile.get("mode", "calibrated")) == "custom_subspace":
             kept_chs = profile["kept_channels"]
@@ -227,7 +235,9 @@ class NorthernStarEngine:
         assert emb19 is not None
         return coords, emb19
 
-    def default_lima_profile(self) -> dict[str, Any]:
+    def default_lima_profile(self, basis: str = "16d") -> dict[str, Any]:
+        if basis == "16d":
+            return load_bundled_16d_profile()
         prof = np.load(DATA_DIR / "lima_train_11d_profile.npz")
         coords9 = prof["coords_11d"][:, :9].astype(np.float64)
         return {

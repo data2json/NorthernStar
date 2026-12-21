@@ -8,7 +8,14 @@ import numpy as np
 from northernstar.audit import audit_prompts
 from northernstar.cli import load_profile_npz, save_profile_npz
 from northernstar.dpp import HybridDiversityKernel, rare_stems, sample_k_dpp, schur_marginal_gain
-from northernstar.manifold import C99TritPreGate, fit_custom_subspace, lowdin_orthonormalize
+from northernstar.manifold import (
+    C99TritPreGate,
+    C99TritPreGate16D,
+    fit_custom_subspace,
+    load_bundled_16d_profile,
+    lowdin_orthonormalize,
+    project_full2560_16d_coords,
+)
 from northernstar.synthesizer import clean_synthesized_prompt
 
 
@@ -90,3 +97,47 @@ def test_audit_prompts_smoke() -> None:
     rep = audit_prompts(prompts, c_coords, embs, r_coords)
     assert rep["n_prompts"] == 16
     assert rep["mean_w1_all_stds"] > 0.0
+
+
+def test_full2560_16d_profile_and_c99_16d_pregate(tmp_path: Path) -> None:
+    prof16 = load_bundled_16d_profile()
+    assert prof16["mode"] == "full2560_16d"
+    assert prof16["k_axes"] == 16
+    assert prof16["U_sem"].shape == (16, 2560)
+    assert np.allclose(prof16["U_sem"] @ prof16["U_sem"].T, np.eye(16), atol=1e-4)
+    assert prof16["archetype_centroids"].shape == (14, 16)
+
+    rng = np.random.default_rng(42)
+    fake_prompts = ["Plan a 5-day walking trip in Kyoto.", "Prove that every set is countable."]
+    fake_h10 = rng.normal(0.0, 0.2, size=(2, 2560))
+    coords19 = project_full2560_16d_coords(fake_prompts, fake_h10, [10, 9], prof16)
+    assert coords19.shape == (2, 19)
+
+    out_p = tmp_path / "p16.npz"
+    save_profile_npz(prof16, out_p)
+    reloaded = load_profile_npz(out_p)
+    assert reloaded["mode"] == "full2560_16d" and reloaded["k_axes"] == 16
+
+    gate16 = C99TritPreGate16D()
+    assert gate16.available, "C99 16D pre-gate should compile and load cleanly"
+    r_trip = gate16.route_16d("Plan a seven-day trip in China.")
+    r_math = gate16.route_16d("Prove that every finite integral domain is a field.")
+    assert r_trip is not None and r_math is not None
+    assert len(r_trip["z16"]) == 16 and len(r_trip["trits16"]) == 16
+    assert 0 <= r_trip["archetype_id"] < 14
+    # Travel prompt should score strongly higher on A10 (index 9) than formal math proof!
+    assert r_trip["z16"][9] > r_math["z16"][9] + 0.7
+    # Formal math proof should score higher on A16 (index 15) than travel prompt!
+    assert r_math["z16"][15] > r_trip["z16"][15] + 0.7
+
+    embs = rng.normal(size=(16, 32))
+    embs /= np.linalg.norm(embs, axis=1, keepdims=True)
+    rep16 = audit_prompts(
+        [f"Question {i} about thermodynamics?" for i in range(16)],
+        prof16["target_coords"][:16],
+        embs,
+        prof16["target_coords"][:64],
+        archetype_centroids=prof16["archetype_centroids"],
+    )
+    assert rep16["archetypes_total"] == 14
+    assert 1 <= rep16["archetypes_covered"] <= 14

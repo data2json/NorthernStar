@@ -9,6 +9,7 @@ import numpy as np
 from scipy.stats import wasserstein_distance
 
 from .dpp import HybridDiversityKernel, PROMPT_VERB_STOP
+from .manifold import load_bundled_16d_profile
 from .synthesizer import SCIFI_RE
 
 
@@ -17,6 +18,7 @@ def audit_prompts(
     cand_coords: np.ndarray,
     cand_embs19: np.ndarray,
     ref_coords: np.ndarray,
+    archetype_centroids: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Compute standardized Wasserstein-1, joint correlation MAE, DPP log-det volume, and collision rate."""
     n = len(cand_prompts)
@@ -67,7 +69,7 @@ def audit_prompts(
         for w in toks:
             doc_freq[w] += 1
 
-    return {
+    out: dict[str, Any] = {
         "n_prompts": n,
         "mean_w1_all_stds": round(float(np.mean(w1_dims)), 4),
         "mean_w1_semantic_stds": round(float(np.mean(w1_dims[:k_sem])), 4),
@@ -84,3 +86,25 @@ def audit_prompts(
         "unique_content_words": len(vocab),
         "top_repeated_words": doc_freq.most_common(8),
     }
+
+    if archetype_centroids is None and k_sem == 16:
+        try:
+            archetype_centroids = load_bundled_16d_profile()["archetype_centroids"]
+        except Exception:
+            archetype_centroids = None
+
+    if archetype_centroids is not None and archetype_centroids.shape[1] == k_sem:
+        cen = np.asarray(archetype_centroids, dtype=np.float64)
+        n_arch = cen.shape[0]
+        zc_u = cand_coords[:, :k_sem] / np.maximum(np.linalg.norm(cand_coords[:, :k_sem], axis=1, keepdims=True), 1e-12)
+        zr_u = ref_coords[:, :k_sem] / np.maximum(np.linalg.norm(ref_coords[:, :k_sem], axis=1, keepdims=True), 1e-12)
+        ac = np.argmax(zc_u @ cen.T, axis=1)
+        ar = np.argmax(zr_u @ cen.T, axis=1)
+        pc = np.bincount(ac, minlength=n_arch).astype(np.float64) / max(1, len(ac))
+        pr = np.bincount(ar, minlength=n_arch).astype(np.float64) / max(1, len(ar))
+        out["archetypes_covered"] = int(np.sum(np.bincount(ac, minlength=n_arch) > 0))
+        out["archetypes_total"] = int(n_arch)
+        out["archetype_tvd"] = round(0.5 * float(np.sum(np.abs(pc - pr))), 4)
+        out["archetype_hist_pct"] = [round(float(x * 100.0), 1) for x in pc]
+
+    return out

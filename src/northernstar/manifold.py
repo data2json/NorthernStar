@@ -105,6 +105,50 @@ def length_basis(word_lens: np.ndarray) -> np.ndarray:
     return np.column_stack([np.ones(len(w), dtype=np.float64), w, np.log1p(w), 1.0 / w])
 
 
+def length_basis_7(word_lens: np.ndarray, seq_lens: np.ndarray) -> np.ndarray:
+    w = np.maximum(np.asarray(word_lens, dtype=np.float64), 1.0)
+    t = np.maximum(np.asarray(seq_lens, dtype=np.float64), 1.0)
+    return np.column_stack([np.ones(len(w), dtype=np.float64), w, np.log1p(w), 1.0 / w, t, np.log1p(t), 1.0 / t])
+
+
+def load_bundled_16d_profile() -> dict[str, Any]:
+    """Load the full-width (2,560-channel) 16D Layer-10 + 14-Archetype LIMA profile (`0` GPU required)."""
+    npz = np.load(DATA_DIR / "lima_train_16d_full2560_profile.npz", allow_pickle=False)
+    return {
+        "mode": "full2560_16d",
+        "k_axes": int(npz["k_axes"].item()),
+        "beta_len": npz["beta_len"].astype(np.float64),
+        "mu_tr": npz["mu_tr"].astype(np.float64),
+        "W_scores": npz["W_scores"].astype(np.float64),
+        "D_spatial": npz["D_spatial"].astype(np.float64),
+        "U_sem": npz["U_sem"].astype(np.float64),
+        "J_response": npz["J_response"].astype(np.float64),
+        "mean_h10_norm": float(npz["mean_h10_norm"].item()),
+        "target_coords": npz["target_coords"].astype(np.float64),
+        "p25": npz["p25"].astype(np.float64),
+        "p75": npz["p75"].astype(np.float64),
+        "archetype_centroids": npz["archetype_centroids"].astype(np.float64),
+        "archetype_names": [str(x) for x in npz["archetype_names"].tolist()],
+        "axis_hints": [tuple(x) for x in json.loads(str(npz["axis_hints_json"].item()))],
+    }
+
+
+def project_full2560_16d_coords(
+    prompts: Sequence[str],
+    mean_h10: np.ndarray,
+    seq_lens: Sequence[int] | np.ndarray,
+    profile: dict[str, Any],
+) -> np.ndarray:
+    """Project full 2,560-dim `mean_h10` into `[N, 19]` coordinates (`A01..A16, ch0, ch261, log_in_words`)."""
+    acts = np.asarray(mean_h10, dtype=np.float64)
+    w_in = np.array([max(1, len(p.split())) for p in prompts], dtype=np.float64)
+    t_in = np.maximum(np.asarray(seq_lens, dtype=np.float64), 1.0)
+    L7 = length_basis_7(w_in, t_in)
+    H_clean = acts - (L7 @ np.asarray(profile["beta_len"], dtype=np.float64)) - np.asarray(profile["mu_tr"], dtype=np.float64)
+    Z16 = H_clean @ np.asarray(profile["W_scores"], dtype=np.float64)
+    return np.column_stack([Z16, acts[:, 0], acts[:, min(261, acts.shape[1] - 1)], np.log1p(w_in)])
+
+
 def varimax(Phi: np.ndarray, gamma: float = 1.0, max_iter: int = 200, tol: float = 1e-9) -> tuple[np.ndarray, np.ndarray]:
     """Orthogonal Varimax rotation returning `(rotated_loadings, R)`."""
     p, k = Phi.shape
@@ -138,10 +182,10 @@ def fit_custom_subspace(
     mean_h10: np.ndarray,
     last_h10: np.ndarray,
     prompts: Sequence[str],
-    n_axes: int = 6,
-    top_channels: int = 64,
+    n_axes: int = 16,
+    top_channels: int = 2560,
 ) -> dict[str, Any]:
-    """Discover a length-deconfounded K-axis Layer-10 Varimax + Löwdin steering profile on ANY custom domain."""
+    """Discover a length-deconfounded K-axis Layer-10 Varimax + Löwdin steering profile across full width."""
     n = len(prompts)
     k = min(n_axes, max(2, n // 8))
     acts = np.asarray(mean_h10, dtype=np.float64)
@@ -151,7 +195,7 @@ def fit_custom_subspace(
     log_in = np.log1p(w_in)
     L = length_basis(w_in)
 
-    # Select top-variance channels whose variance is NOT >80% explained by surface length (strips 1/T sinks like Ch 261!)
+    # Select channels whose variance is NOT >80% explained by surface length (strips 1/T sinks like Ch 261!)
     ch_vars = np.var(acts, axis=0)
     cand_chs = np.argsort(ch_vars)[::-1][: min(acts.shape[1], top_channels * 3)]
     kept_chs: list[int] = []
@@ -169,22 +213,25 @@ def fit_custom_subspace(
         kept_chs = [int(c) for c in cand_chs[: max(k + 2, top_channels)]]
 
     X_sub = acts[:, kept_chs]
+    # Use natural residual energy (raw_sd = 1) when reading full width (>=128 chs) so low-variance tail noise isn't inflated 19x
+    use_cov = len(kept_chs) >= 128
     raw_mu = X_sub.mean(axis=0)
-    raw_sd = X_sub.std(axis=0) + 1e-12
+    raw_sd = np.ones(X_sub.shape[1], dtype=np.float64) if use_cov else (X_sub.std(axis=0) + 1e-12)
     Xz = (X_sub - raw_mu) / raw_sd
 
     beta_len, *_ = np.linalg.lstsq(L, Xz, rcond=None)
     Xres = Xz - L @ beta_len
     res_mu = Xres.mean(axis=0)
-    res_sd = Xres.std(axis=0) + 1e-12
+    res_sd = np.ones(X_sub.shape[1], dtype=np.float64) if use_cov else (Xres.std(axis=0) + 1e-12)
     Sz = (Xres - res_mu) / res_sd
 
-    evals, evecs = np.linalg.eigh(np.cov(Sz.T))
-    order = np.argsort(evals)[::-1]
-    evals, evecs = np.maximum(evals[order], 1e-6), evecs[:, order]
-
-    loadings_rot, R = varimax(evecs[:, :k] * np.sqrt(evals[:k]))
-    W_k = (evecs[:, :k] / np.sqrt(evals[:k])) @ R
+    _, s_vals, vt = np.linalg.svd(Sz, full_matrices=False)
+    sd_pcs = np.maximum(s_vals[:k] / math.sqrt(max(1, n - 1)), 1e-6)
+    if use_cov:
+        loadings_rot, R = varimax(vt[:k].T)
+    else:
+        loadings_rot, R = varimax(vt[:k].T * sd_pcs)
+    W_k = (vt[:k].T / sd_pcs) @ R
     Z = Sz @ W_k
 
     # Canonicalize sign & order by variance
@@ -352,5 +399,91 @@ class C99TritPreGate:
         if getattr(self, "available", False) and self._lib and self._ctx:
             try:
                 self._lib.tr81_free(self._ctx)
+            except Exception:
+                pass
+
+
+class C99TritPreGate16D:
+    """`7.5 us` Pure-C99 Full-Width `16D` + `14`-Archetype pre-prefill router (`c99/trit_router_16d.c`)."""
+
+    def __init__(self) -> None:
+        self.available = False
+        self._lib: Any = None
+        self._ctx: Any = None
+
+        c_src = C99_DIR / "trit_router_16d.c"
+        w_bin = C99_DIR / "trit_router_16d_weights.bin"
+        so_path = C99_DIR / "libtrit_router_16d.so"
+        if not w_bin.exists() or not c_src.exists():
+            return
+        if not so_path.exists():
+            try:
+                subprocess.run(
+                    ["gcc", "-std=c99", "-O3", "-mavx2", "-mfma", "-fno-math-errno", "-shared", "-fPIC", str(c_src), "-lm", "-o", str(so_path)],
+                    check=True,
+                    capture_output=True,
+                )
+            except Exception:
+                return
+        try:
+            lib = ctypes.CDLL(str(so_path))
+            lib.tr16_create.argtypes = [ctypes.c_char_p]
+            lib.tr16_create.restype = ctypes.c_void_p
+            lib.tr16_free.argtypes = [ctypes.c_void_p]
+            lib.tr16_free.restype = None
+            lib.tr16_route_pre_prefill.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_char_p,
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_int),
+                ctypes.POINTER(_CRoutingPrior81),
+            ]
+            lib.tr16_route_pre_prefill.restype = ctypes.c_int
+            ctx_addr = lib.tr16_create(str(w_bin).encode("utf-8"))
+            if ctx_addr:
+                self._lib = lib
+                self._ctx = ctypes.c_void_p(ctx_addr)
+                self.available = True
+        except Exception:
+            self.available = False
+
+    def route_16d(self, prompt: str) -> dict[str, Any] | None:
+        if not self.available:
+            return None
+        b = prompt.encode("utf-8", errors="ignore")
+        z16 = (ctypes.c_float * 16)()
+        pt16 = ctypes.c_uint32(0)
+        cid81 = ctypes.c_int(0)
+        pr = _CRoutingPrior81()
+        arch_id = int(
+            self._lib.tr16_route_pre_prefill(
+                self._ctx, b, len(b), z16, ctypes.byref(pt16), ctypes.byref(cid81), ctypes.byref(pr)
+            )
+        )
+        pv = int(pt16.value)
+        trits16 = tuple((pv >> (2 * a)) & 3 for a in range(16))
+        nw = max(1, len(prompt.split()))
+        raw_toks = 1.42 * math.expm1(float(pr.budget_log_base) + float(pr.budget_log_slope) * math.log1p(nw)) + 48.0
+        dyn_bud = int(min(2048, max(128, round(raw_toks / 16.0) * 16)))
+        return {
+            "archetype_id": arch_id,
+            "z16": tuple(round(float(z16[a]), 5) for a in range(16)),
+            "trits16": trits16,
+            "routing_prior": {
+                "cell_id": int(cid81.value),
+                "temperature": round(float(pr.temperature), 3),
+                "top_p": round(float(pr.top_p), 3),
+                "token_budget": dyn_bud,
+                "cot_verbosity_scale": round(float(pr.cot_verbosity_scale), 2),
+                "eval_rubric_id": int(pr.eval_rubric_id),
+            },
+        }
+
+    def __del__(self) -> None:
+        if getattr(self, "available", False) and self._lib and self._ctx:
+            try:
+                self._lib.tr16_free(self._ctx)
             except Exception:
                 pass

@@ -28,6 +28,10 @@ def save_profile_npz(profile: dict[str, Any], out_path: Path) -> None:
     if str(profile["mode"]) == "custom_subspace":
         for k in ("kept_channels", "raw_mu", "raw_sd", "beta_len", "res_mu", "res_sd", "W_k"):
             payload[k] = np.asarray(profile[k])
+    elif str(profile["mode"]) == "full2560_16d":
+        for k in ("beta_len", "mu_tr", "W_scores", "D_spatial", "p25", "p75", "archetype_centroids", "archetype_names"):
+            if k in profile:
+                payload[k] = np.asarray(profile[k])
     np.savez(out_path, **payload)
 
 
@@ -46,6 +50,12 @@ def load_profile_npz(path: Path) -> dict[str, Any]:
     if mode == "custom_subspace":
         for k in ("kept_channels", "raw_mu", "raw_sd", "beta_len", "res_mu", "res_sd", "W_k"):
             prof[k] = npz[k]
+    elif mode == "full2560_16d":
+        for k in ("beta_len", "mu_tr", "W_scores", "D_spatial", "p25", "p75", "archetype_centroids"):
+            if k in npz.files:
+                prof[k] = npz[k]
+        if "archetype_names" in npz.files:
+            prof["archetype_names"] = [str(x) for x in npz["archetype_names"].tolist()]
     return prof
 
 
@@ -57,8 +67,8 @@ def cmd_fit(args: argparse.Namespace) -> None:
     if args.mode == "custom-subspace":
         prof = fit_custom_subspace(mean10, last10, prompts, n_axes=args.axes)
     else:
-        prof = engine.default_lima_profile()
-        prof["target_coords"] = engine.project_coords(prompts, mean10, profile=None)
+        prof = engine.default_lima_profile(basis=args.basis)
+        prof["target_coords"] = engine.project_coords(prompts, mean10, profile=prof)
 
     save_profile_npz(prof, args.output)
     print(f"Saved {prof['mode']} manifold profile ({len(prompts)} seeds, k={prof['k_axes']} axes) -> {args.output}")
@@ -66,7 +76,7 @@ def cmd_fit(args: argparse.Namespace) -> None:
 
 def cmd_generate(args: argparse.Namespace) -> None:
     engine = NorthernStarEngine(model_id=args.model, device=args.device)
-    prof = load_profile_npz(args.profile) if args.profile else engine.default_lima_profile()
+    prof = load_profile_npz(args.profile) if args.profile else engine.default_lima_profile(basis=args.basis)
 
     records, stats = synthesize_prompts(
         engine,
@@ -97,14 +107,17 @@ def cmd_complete(args: argparse.Namespace) -> None:
 def cmd_audit(args: argparse.Namespace) -> None:
     cand_prompts = load_prompts_from_path(args.candidates)
     engine = NorthernStarEngine(model_id=args.model, device=args.device)
-    prof = load_profile_npz(args.profile) if args.profile else engine.default_lima_profile()
+    prof = load_profile_npz(args.profile) if args.profile else engine.default_lima_profile(basis=args.basis)
     ref_coords = prof["target_coords"]
     if args.reference:
         ref_prompts = load_prompts_from_path(args.reference)
         ref_coords, _ = engine.encode_prompts(ref_prompts, profile=prof, batch_size=args.batch_size)
 
     cand_coords, cand_embs19 = engine.encode_prompts(cand_prompts, profile=prof, batch_size=args.batch_size)
-    report = audit_prompts(cand_prompts, cand_coords, cand_embs19, ref_coords)
+    report = audit_prompts(
+        cand_prompts, cand_coords, cand_embs19, ref_coords,
+        archetype_centroids=prof.get("archetype_centroids"),
+    )
     print(json.dumps(report, indent=2))
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -119,14 +132,16 @@ def main() -> None:
     p_fit.add_argument("--seeds", type=Path, required=True, help="Path to seed prompts (.jsonl, .json, or .txt)")
     p_fit.add_argument("-o", "--output", type=Path, required=True, help="Output .npz profile path")
     p_fit.add_argument("--mode", choices=["calibrated", "custom-subspace"], default="calibrated")
-    p_fit.add_argument("--axes", type=int, default=6)
+    p_fit.add_argument("--basis", choices=["16d", "6d"], default="16d", help="Bundled full-width 16D (default) or legacy 6D basis")
+    p_fit.add_argument("--axes", type=int, default=16)
     p_fit.add_argument("--model", default="Qwen/Qwen3.5-4B")
     p_fit.add_argument("--device", default="cuda")
     p_fit.add_argument("--batch-size", type=int, default=24)
     p_fit.set_defaults(func=cmd_fit)
 
     p_gen = sub.add_parser("generate", help="Synthesize manifold-matched, DPP-diversified prompts.")
-    p_gen.add_argument("--profile", type=Path, default=None, help="Optional .npz profile (defaults to LIMA 6D profile)")
+    p_gen.add_argument("--profile", type=Path, default=None, help="Optional .npz profile (defaults to LIMA full-width 16D profile)")
+    p_gen.add_argument("--basis", choices=["16d", "6d"], default="16d", help="Bundled full-width 16D (default) or legacy 6D basis")
     p_gen.add_argument("--n", type=int, default=96, help="Number of prompts to synthesize")
     p_gen.add_argument("-o", "--output", type=Path, required=True, help="Output .jsonl path")
     p_gen.add_argument("--with-completions", action="store_true", help="Also generate cell-routed assistant completions")
@@ -148,6 +163,7 @@ def main() -> None:
     p_aud = sub.add_parser("audit", help="Audit W1 manifold fidelity and DPP topical diversity.")
     p_aud.add_argument("--candidates", type=Path, required=True)
     p_aud.add_argument("--profile", type=Path, default=None)
+    p_aud.add_argument("--basis", choices=["16d", "6d"], default="16d")
     p_aud.add_argument("--reference", type=Path, default=None)
     p_aud.add_argument("-o", "--output", type=Path, default=None)
     p_aud.add_argument("--model", default="Qwen/Qwen3.5-4B")

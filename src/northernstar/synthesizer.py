@@ -12,7 +12,7 @@ from scipy.optimize import linear_sum_assignment
 
 from .dpp import HybridDiversityKernel, PROMPT_VERB_STOP, rare_stems, sample_k_dpp, schur_marginal_gain
 from .engine import NorthernStarEngine
-from .manifold import C99TritPreGate, DEFAULT_AXIS_HINTS, sample_target_cloud
+from .manifold import C99TritPreGate, C99TritPreGate16D, DEFAULT_AXIS_HINTS, sample_target_cloud
 
 SCIFI_RE = re.compile(
     r"\b(alien|aliens|spaceship|space station|mars|galaxy|interstellar|time travel|time-travel|"
@@ -107,11 +107,14 @@ def build_elicitation_prefix(
             ]
             sys_msg = styles[variant % len(styles)]
     else:
-        dom_j = int(np.argmax(np.abs(y_target[:k_sem])))
-        _, neg_d, pos_d = axis_hints[dom_j]
-        focus = pos_d if float(y_target[dom_j]) >= 0 else neg_d
+        top2 = np.argsort(np.abs(y_target[:k_sem]))[::-1][: min(2, k_sem)]
+        foci = []
+        for j in top2:
+            if abs(float(y_target[int(j)])) >= 0.35 or not foci:
+                _, neg_d, pos_d = axis_hints[int(j)]
+                foci.append(pos_d if float(y_target[int(j)]) >= 0 else neg_d)
         sys_msg = (
-            f"Output ONLY one realistic, standalone user prompt or question focused on {focus}. "
+            f"Output ONLY one realistic, standalone user prompt or question focused on {' and '.join(foci)}. "
             "Zero preamble or quotes."
         )
 
@@ -235,7 +238,9 @@ def synthesize_prompts(
         z_base_ema = np.array([-0.55, 0.05, 0.15, 0.45, -0.85, 0.0], dtype=np.float64)
 
     c99_gate = C99TritPreGate() if (mode == "calibrated" and k_sem == 6) else None
+    c99_gate16 = C99TritPreGate16D() if (mode == "full2560_16d" and k_sem == 16) else None
     target_trits4 = None
+    target_trits16 = None
     if c99_gate is not None and c99_gate.available:
         orth_cfg = engine.orth_cfg
         w6 = np.column_stack([[ax["score_weights"][d] for d in engine.kept_dims] for ax in orth_cfg["canonical_6d"]["axes"]])
@@ -245,6 +250,11 @@ def synthesize_prompts(
         p75_4 = np.array([ax["p75"] for ax in orth_cfg["compact_4d"]["axes"]])
         tz4 = target_Y[:, :6] @ T_6to4
         target_trits4 = (tz4 > p25_4[None, :]).astype(int) + (tz4 >= p75_4[None, :]).astype(int)
+    elif c99_gate16 is not None and c99_gate16.available and "p25" in profile and "p75" in profile:
+        p25_16 = np.asarray(profile["p25"], dtype=np.float64)
+        p75_16 = np.asarray(profile["p75"], dtype=np.float64)
+        tz16 = target_Y[:, :16]
+        target_trits16 = (tz16 > p25_16[None, :]).astype(int) + (tz16 >= p75_16[None, :]).astype(int)
 
     kernel = HybridDiversityKernel(rbf_gamma=1.0, rbf_weight=0.7, lexical_weight=0.3)
     rng = np.random.default_rng(seed)
@@ -291,13 +301,17 @@ def synthesize_prompts(
 
         prefixes: list[str] = []
         deltas: list[np.ndarray] = []
-        stance_idx = 3 if k_sem >= 4 else 0
         for g in range(n_gen):
             tid = active_slots[g % len(active_slots)]
             y_t = target_Y[tid]
+            if mode == "full2560_16d" and k_sem == 16:
+                is_personal = float(y_t[12] + 0.5 * y_t[9] + 0.5 * y_t[11]) > 0.15
+            else:
+                stance_idx = 3 if k_sem >= 4 else 0
+                is_personal = float(y_t[stance_idx]) > 0.10
             if g % 4 == 0:
                 spark = None
-            elif float(y_t[stance_idx]) > 0.10 and pers_sparks:
+            elif is_personal and pers_sparks:
                 spark = pers_sparks.pop(0)
             elif inst_sparks:
                 spark = inst_sparks.pop(0)
@@ -340,6 +354,14 @@ def synthesize_prompts(
                     t_pre = np.array(routed[0], dtype=int)
                     min_flips = int(np.min(np.sum(np.abs(target_trits4[active_slots] - t_pre[None, :]) == 2, axis=1)))
                     if min_flips >= 2:
+                        c99_rejected += 1
+                        continue
+            elif target_trits16 is not None and c99_gate16 is not None and wave < 18:
+                routed16 = c99_gate16.route_16d(c)
+                if routed16 is not None:
+                    t_pre16 = np.array(routed16["trits16"], dtype=int)
+                    min_flips16 = int(np.min(np.sum(np.abs(target_trits16[active_slots] - t_pre16[None, :]) == 2, axis=1)))
+                    if min_flips16 >= 5:
                         c99_rejected += 1
                         continue
             pre_cands.append(c)
@@ -420,6 +442,11 @@ def synthesize_prompts(
             routed = c99_gate.route_trits_and_prior(p_txt)
             if routed is not None:
                 rec["routing_prior"] = routed[1]
+        elif c99_gate16 is not None and c99_gate16.available:
+            routed16 = c99_gate16.route_16d(p_txt)
+            if routed16 is not None:
+                rec["archetype_id"] = routed16["archetype_id"]
+                rec["routing_prior"] = routed16["routing_prior"]
         records.append(rec)
 
     stats = {

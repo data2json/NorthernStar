@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "northernstar"
-version = "0.1.0"
+version = "0.2.0"
 description = "Manifold-bounded zero-corpus synthetic dataset generator combining Layer-10 residual steering with DPP topical repulsion."
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -24,3 +24,6 @@ northernstar = "northernstar.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
